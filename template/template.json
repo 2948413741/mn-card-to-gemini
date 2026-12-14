@@ -1,0 +1,26 @@
+{
+  "id": "u-com-cardtogemini-addon",
+  "name": "CardToGemini",
+  "plugins": [
+    "com.cardtogemini.addon"
+  ],
+  "pluginConfigs": {
+    "com.cardtogemini.addon": {
+      "defaultMode": "mini",
+      "geminiUrl": "https://gemini.google.com/app"
+    }
+  },
+  "bottom": {
+    "modes": [
+      {
+        "id": "collect",
+        "behavior": "write",
+        "tools": [
+          "tool.excerptBox",
+          "addon.com.cardtogemini.addon.primary",
+          "theme"
+        ]
+      }
+    ]
+  }
+}

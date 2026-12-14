@@ -1,0 +1,16 @@
+{
+  "addonid": "com.cardtogemini.addon",
+  "author": "CardToGemini",
+  "title": "CardToGemini",
+  "version": "0.6.4",
+  "marginnote_version_min": "4.5.0",
+  "immersiveOnly": true,
+  "panel": "index.html",
+  "icon": "icon.png",
+  "panelWidth": 400,
+  "panelMaxHeight": 640,
+  "events": [
+    "excerpt",
+    "comments"
+  ]
+}
