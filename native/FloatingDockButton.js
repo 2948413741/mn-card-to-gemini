@@ -1,4 +1,4 @@
-/* global UIButton, UIColor, UIImage, UIImageView, UIFont, UIPanGestureRecognizer, NSUserDefaults */
+/* global UIButton, UIColor, UIImage, NSData, UIFont, UIPanGestureRecognizer, NSUserDefaults */
 
 var DOCK_POS_KEY = "com.cardtogemini.dockpos.v1";
 var DOCK_BTN_SIZE = 44;
@@ -70,22 +70,25 @@ function ensureDockLogoButton(ctx, hostView) {
   var iconLoaded = false;
   try {
     var imgPath = (ctx.mainPath || "") + "/icon.png";
+    var img = null;
     if (
+      typeof NSData !== "undefined" &&
+      typeof NSData.dataWithContentsOfFile === "function" &&
       typeof UIImage !== "undefined" &&
-      typeof UIImage.imageWithContentsOfFile === "function" &&
-      typeof UIImageView !== "undefined"
+      typeof UIImage.imageWithDataScale === "function"
     ) {
-      var img = UIImage.imageWithContentsOfFile(imgPath);
-      if (img) {
-        var iv = UIImageView.alloc().initWithImage(img);
-        if (iv) {
-          iv.frame = { x: 9, y: 9, width: 26, height: 26 };
-          iv.contentMode = 1;
-          iv.userInteractionEnabled = false;
-          btn.addSubview(iv);
-          iconLoaded = true;
-        }
+      var data = NSData.dataWithContentsOfFile(imgPath);
+      if (data) {
+        // 128px / 4.6 ≈ 27.8pt，高清居中显示在 44x44 圆形按钮内，与工具栏及迷你栏完全一致
+        img = UIImage.imageWithDataScale(data, 4.6);
       }
+    }
+    if (!img && typeof UIImage !== "undefined" && typeof UIImage.imageWithContentsOfFile === "function") {
+      img = UIImage.imageWithContentsOfFile(imgPath);
+    }
+    if (img && typeof btn.setImageForState === "function") {
+      btn.setImageForState(img, 0);
+      iconLoaded = true;
     }
   } catch (e) { /* ignore */ }
 

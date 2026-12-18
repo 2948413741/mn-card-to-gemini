@@ -38,6 +38,7 @@ export interface NativeBridgeClient {
   consumePendingAsk(): Promise<PendingAskResult>;
   dockToLogo(): Promise<{ ok: boolean }>;
   finishQuickAsk(url: string | null): Promise<OpenUrlResult>;
+  promotePanelVisible(): Promise<{ ok: boolean }>;
   probeCapabilities(): Promise<NativeCapabilityReport>;
   showHud(text: string, duration?: number): Promise<{ ok: boolean }>;
 }
@@ -82,6 +83,9 @@ export function createBridge(): NativeBridgeClient {
     },
     finishQuickAsk(url) {
       return mn.call<OpenUrlResult>("finishQuickAsk", { url });
+    },
+    promotePanelVisible() {
+      return mn.call<{ ok: boolean }>("promotePanelVisible");
     },
     probeCapabilities() {
       return mn.call<NativeCapabilityReport>("probeCapabilities");

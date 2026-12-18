@@ -84,7 +84,7 @@ export function InstantWorkspace({
       <header className="ws-header">
         <div className="ws-title-group">
           <h1 className="ws-title">CardToGemini</h1>
-          <span className="ws-count">v0.6.9</span>
+          <span className="ws-count">v0.6.10</span>
         </div>
         <div className="inline-actions">
           <button

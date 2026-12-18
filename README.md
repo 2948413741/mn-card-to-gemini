@@ -1,8 +1,8 @@
-# CardToGemini v0.6.9（单 Logo 悬浮球 + 三态展开 + 卡片直出「问 Gemini」）
+# CardToGemini v0.6.10（单 Logo 悬浮球 + 三态展开 + 卡片直出「问 Gemini」）
 
 面向 **iPadOS（兼容 macOS）** 的 MarginNote 5 + Gemini 极速协同插件：在脑图或文档中**点一下任意卡片**，卡片旁会直接弹出蓝色 **「问 Gemini」** 按钮 → 点一下自动生成**无 OCR 干扰**的高清长图、静默写入系统剪贴板（`UIPasteboard`）并自动打开 Gemini（或执行你的 iPadOS 快捷指令），过去直接点粘贴即可！
 
-## v0.6.9 核心体验
+## v0.6.10 核心体验
 
 1. **三态悬浮交互（参考官方紧凑浮窗）**：
    - **单 Logo 悬浮球**：打开学习集默认仅显示 44×44 圆形 Gemini Logo 悬浮球（支持自由拖拽并记忆位置），几乎零遮挡。
@@ -28,7 +28,7 @@
 ## iPad 更新步骤
 
 1. 在 MarginNote 5「设置 → 插件」删除旧版 `CardToGemini`。
-2. 从 Google Drive 或 GitHub Releases 导入 `CardToGemini-0.6.9.mnaddon` 与 `CardToGemini-0.6.9.mntemplate`。
+2. 从 Google Drive 或 GitHub Releases 导入 `CardToGemini-0.6.10.mnaddon` 与 `CardToGemini-0.6.10.mntemplate`。
 3. 切换到 **CardToGemini 协同模板** 并重新进入学习集，点击任意卡片即可看到 **「问 Gemini」** 按钮。
 
 ## 下载

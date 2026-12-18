@@ -188,6 +188,9 @@ export function App({ onRegisterNativeAsk }: AppProps) {
           await triggerAfterCopyJump();
         }
       } else {
+        if (fromQuickAsk) {
+          await bridge.promotePanelVisible();
+        }
         setShowDiag(false);
         switchMode("workspace");
         showNotice("warning", `原生写图受限（${copyRes.reason ?? "降级"}），请长按或拖拽下方长图`);
@@ -455,7 +458,7 @@ export function App({ onRegisterNativeAsk }: AppProps) {
       ) : showDiag ? (
         <div className="workspace-shell">
           <header className="ws-header">
-            <h1 className="ws-title">原生剪贴板诊断 · v0.6.9</h1>
+            <h1 className="ws-title">原生剪贴板诊断 · v0.6.10</h1>
             <button
               type="button"
               className="btn btn-xs btn-secondary"
