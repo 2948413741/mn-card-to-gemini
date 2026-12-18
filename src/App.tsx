@@ -436,11 +436,12 @@ export function App({ onRegisterNativeAsk }: AppProps) {
             void bridge.showHud(`指令：${prompt.label}`, 0.9);
           }}
           onExpandWorkspace={() => switchMode("workspace")}
+          onDockToLogo={() => void bridge.dockToLogo()}
         />
       ) : showDiag ? (
         <div className="workspace-shell">
           <header className="ws-header">
-            <h1 className="ws-title">原生剪贴板诊断 · v0.6.7</h1>
+            <h1 className="ws-title">原生剪贴板诊断 · v0.6.8</h1>
             <button
               type="button"
               className="btn btn-xs btn-secondary"
@@ -477,6 +478,7 @@ export function App({ onRegisterNativeAsk }: AppProps) {
             void handleRunProbe();
           }}
           onCollapseMini={() => switchMode("mini")}
+          onDockToLogo={() => void bridge.dockToLogo()}
           onCaptureCurrent={() => void handleQueueCurrent()}
           onCopyLongImage={() => void handleOneTapCopyImage()}
           onCopyMarkdown={() => void handleOneTapCopyMarkdown()}

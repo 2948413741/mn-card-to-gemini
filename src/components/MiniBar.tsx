@@ -17,6 +17,7 @@ interface MiniBarProps {
   onOneTapReply: () => void;
   onSelectPrompt: (prompt: PromptPreset) => void;
   onExpandWorkspace: () => void;
+  onDockToLogo: () => void;
 }
 
 export function MiniBar({
@@ -30,6 +31,7 @@ export function MiniBar({
   onOneTapReply,
   onSelectPrompt,
   onExpandWorkspace,
+  onDockToLogo,
 }: MiniBarProps) {
   const buttons = prefs.miniButtons;
   const allPrompts = getAllPrompts(prefs);
@@ -93,6 +95,16 @@ export function MiniBar({
   return (
     <section className="mini-shell" aria-label="CardToGemini 紧凑浮条">
       <div className="mini-action-row">
+        <button
+          type="button"
+          className="btn btn-mini-logo"
+          onClick={onExpandWorkspace}
+          aria-label="点击 Logo 打开设置与工作区"
+          title="点击 Logo 打开设置与工作区"
+        >
+          <img src="./icon.png" alt="" className="mini-logo-img" />
+        </button>
+
         {buttons.length > 0 ? (
           buttons.map(renderButton)
         ) : (
@@ -101,18 +113,18 @@ export function MiniBar({
             className="btn btn-mini btn-primary"
             onClick={onExpandWorkspace}
           >
-            CardToGemini
+            设置与工作区
           </button>
         )}
 
         <button
           type="button"
-          className="btn btn-mini btn-mini-expand btn-ghost"
-          onClick={onExpandWorkspace}
-          aria-label="展开工作区"
-          title="展开工作区与设置"
+          className="btn btn-mini btn-mini-dock btn-ghost"
+          onClick={onDockToLogo}
+          aria-label="收起为单 Logo 悬浮球"
+          title="收起为单 Logo 悬浮球"
         >
-          ⤢
+          −
         </button>
       </div>
 

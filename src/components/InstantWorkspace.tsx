@@ -27,6 +27,7 @@ interface InstantWorkspaceProps {
   onTestAfterCopyJump: () => void;
   onOpenDiagnostics: () => void;
   onCollapseMini: () => void;
+  onDockToLogo: () => void;
   onCaptureCurrent: () => void;
   onCopyLongImage: () => void;
   onCopyMarkdown: () => void;
@@ -60,6 +61,7 @@ export function InstantWorkspace({
   onTestAfterCopyJump,
   onOpenDiagnostics,
   onCollapseMini,
+  onDockToLogo,
   onCaptureCurrent,
   onCopyLongImage,
   onCopyMarkdown,
@@ -82,7 +84,7 @@ export function InstantWorkspace({
       <header className="ws-header">
         <div className="ws-title-group">
           <h1 className="ws-title">CardToGemini</h1>
-          <span className="ws-count">v0.6.7</span>
+          <span className="ws-count">v0.6.8</span>
         </div>
         <div className="inline-actions">
           <button
@@ -105,7 +107,15 @@ export function InstantWorkspace({
             className="btn btn-xs btn-ghost"
             onClick={onCollapseMini}
           >
-            收起
+            迷你
+          </button>
+          <button
+            type="button"
+            className="btn btn-xs btn-ghost"
+            onClick={onDockToLogo}
+            title="收起为单 Logo 悬浮球"
+          >
+            悬浮球
           </button>
         </div>
       </header>

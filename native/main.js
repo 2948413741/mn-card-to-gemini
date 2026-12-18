@@ -1,4 +1,5 @@
 JSB.require("CardQuickButton");
+JSB.require("FloatingDockButton");
 JSB.require("NativeActions");
 JSB.require("PanelBridge");
 

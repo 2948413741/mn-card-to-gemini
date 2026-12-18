@@ -36,6 +36,7 @@ export interface NativeBridgeClient {
   loadPrefs(): Promise<NativePrefsResult>;
   savePrefs(prefs: UserPrefs): Promise<{ ok: boolean }>;
   consumePendingAsk(): Promise<PendingAskResult>;
+  dockToLogo(): Promise<{ ok: boolean }>;
   probeCapabilities(): Promise<NativeCapabilityReport>;
   showHud(text: string, duration?: number): Promise<{ ok: boolean }>;
 }
@@ -74,6 +75,9 @@ export function createBridge(): NativeBridgeClient {
     },
     consumePendingAsk() {
       return mn.call<PendingAskResult>("consumePendingAsk");
+    },
+    dockToLogo() {
+      return mn.call<{ ok: boolean }>("dockToLogo");
     },
     probeCapabilities() {
       return mn.call<NativeCapabilityReport>("probeCapabilities");

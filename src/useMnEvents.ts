@@ -19,7 +19,8 @@ export function computeMiniSize(layout?: Partial<MiniPanelLayout>): {
   const width = clampMiniWidth(layout?.width ?? DEFAULT_MINI_WIDTH);
   const showPrompt = layout?.showPrompt ?? true;
   const hasNotice = layout?.hasNotice ?? false;
-  const height = 82 + (showPrompt ? 34 : 0) + (hasNotice ? 30 : 0);
+  // mini 模式顶部无 36px 拖拽空白：单行 54px，带指令条 86px，临时提示 +26px
+  const height = 54 + (showPrompt ? 32 : 0) + (hasNotice ? 26 : 0);
   return { width, height };
 }
 

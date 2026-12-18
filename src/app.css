@@ -95,6 +95,13 @@ body {
   pointer-events: none;
 }
 
+:root[data-mode="mini"],
+:root[data-mode="mini"] body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
 .app-shell {
   min-height: 100vh;
   background: var(--bg);
@@ -103,14 +110,24 @@ body {
 }
 
 .mode-mini {
-  padding: calc(var(--drag-safe) + 2px) 8px 8px;
+  position: fixed;
+  inset: 0;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 
 /* Mini Compact Card (inspired by MN5 compact floating card) */
 .mini-shell {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
 }
 
 .mini-action-row {
@@ -119,10 +136,31 @@ body {
   gap: 5px;
 }
 
+.btn-mini-logo {
+  flex: 0 0 34px;
+  width: 34px;
+  min-height: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+.mini-logo-img {
+  display: block;
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  pointer-events: none;
+}
+
 .btn-mini {
   flex: 1 1 0;
   min-width: 0;
   min-height: 34px;
+  height: 34px;
   padding: 0 7px;
   border-radius: 999px;
   font-size: 12px;
@@ -130,22 +168,25 @@ body {
   text-overflow: ellipsis;
 }
 
-.btn-mini-expand {
-  flex: 0 0 32px;
-  width: 32px;
+.btn-mini-dock {
+  flex: 0 0 28px;
+  width: 28px;
   padding: 0;
-  font-size: 14px;
+  font-size: 15px;
+  line-height: 1;
 }
 
 .mini-prompt-tray {
   display: flex;
   align-items: center;
   gap: 3px;
-  padding: 3px;
+  padding: 2px;
   border-radius: 999px;
   background: var(--surface-subtle);
   border: 1px solid var(--border);
   overflow-x: auto;
+  overflow-y: hidden;
+  touch-action: pan-x;
   scrollbar-width: none;
 }
 
@@ -155,7 +196,7 @@ body {
 
 .mini-prompt-seg {
   flex: 1 0 auto;
-  min-height: 24px;
+  min-height: 22px;
   padding: 0 8px;
   border: 0;
   border-radius: 999px;

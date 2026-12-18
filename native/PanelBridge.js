@@ -1,4 +1,4 @@
-/* global NSNotificationCenter, copyTextAction, copyImageAction, readClipboardAction, getSelectionAction, appendCommentAction, createChildNoteAction, openUrlAction, loadPrefsAction, savePrefsAction, probeAction, showHudAction, showQuickAskButton, hideQuickAskButton, destroyQuickAskButton */
+/* global NSNotificationCenter, copyTextAction, copyImageAction, readClipboardAction, getSelectionAction, appendCommentAction, createChildNoteAction, openUrlAction, loadPrefsAction, savePrefsAction, probeAction, showHudAction, showQuickAskButton, hideQuickAskButton, destroyQuickAskButton, showDockLogoButton, hideDockLogoButton, handleDockLogoPan, destroyDockLogoButton */
 
 function teardownPanelInstance(ctx) {
   if (!ctx || !ctx.panel) return;
@@ -29,6 +29,15 @@ function refreshCommandsInstance(ctx) {
   } catch (e) { /* ignore */ }
 }
 
+function dockToLogoInstance(ctx) {
+  if (!ctx) return { ok: false };
+  ctx.dockedToLogo = true;
+  teardownPanelInstance(ctx);
+  showDockLogoButton(ctx);
+  refreshCommandsInstance(ctx);
+  return { ok: true };
+}
+
 function consumePendingAskAction(ctx) {
   var pending = ctx && ctx.pendingAsk ? ctx.pendingAsk : null;
   if (ctx) ctx.pendingAsk = null;
@@ -40,6 +49,8 @@ function consumePendingAskAction(ctx) {
 }
 
 function openPanelInstance(ctx, silent) {
+  ctx.dockedToLogo = false;
+  hideDockLogoButton(ctx);
   if (!ctx.panel) {
     var panel = AddonWebPanel.panel();
     if (!panel) {
@@ -59,11 +70,17 @@ function openPanelInstance(ctx, silent) {
       if (name === "loadPrefs") return loadPrefsAction(ctx);
       if (name === "savePrefs") return savePrefsAction(ctx, payload);
       if (name === "consumePendingAsk") return consumePendingAskAction(ctx);
+      if (name === "dockToLogo") return dockToLogoInstance(ctx);
       if (name === "probeCapabilities") return probeAction(panel);
       if (name === "showHud") return showHudAction(ctx, payload);
       if (name === "__closed__") {
         try { if (typeof panel.clearMedia === "function") panel.clearMedia(); } catch (e) { /* ignore */ }
         ctx.panel = null;
+        if (!ctx.manuallyClosed) {
+          ctx.dockedToLogo = true;
+          showDockLogoButton(ctx);
+        }
+        ctx.manuallyClosed = false;
         refreshCommandsInstance(ctx);
         return { ok: true };
       }
@@ -82,6 +99,11 @@ function createPanelAddon(addonid, mainPath) {
       self.mainPath = mainPath;
       self.panel = null;
       self.quickAskBtn = null;
+      self.dockLogoBtn = null;
+      self.dockLogoPos = null;
+      self.dockDragOrigin = null;
+      self.dockedToLogo = false;
+      self.manuallyClosed = false;
       self.currentTopicId = null;
       self.lastTappedNoteId = null;
       self.lastTappedNoteTitle = "";
@@ -102,6 +124,7 @@ function createPanelAddon(addonid, mainPath) {
     sceneDidDisconnect: function () {
       try { if (typeof NSNotificationCenter !== "undefined") NSNotificationCenter.defaultCenter().removeObserver(self); } catch (e) { /* ignore */ }
       destroyQuickAskButton(self);
+      destroyDockLogoButton(self);
       teardownPanelInstance(self);
     },
     onPopupMenuOnNote: function (sender) {
@@ -123,7 +146,6 @@ function createPanelAddon(addonid, mainPath) {
         if (!Application.sharedInstance().checkNotifySenderInWindow(sender, self.window)) return;
         var closeNote = sender && sender.userInfo ? sender.userInfo.note : null;
         var closeId = closeNote && closeNote.noteId ? String(closeNote.noteId) : "";
-        // 忽略切换卡片或重复点击已选中摘录时，旧菜单销毁补发的过期关闭通知
         if (closeId && self.quickAskNoteId && closeId !== self.quickAskNoteId) {
           return;
         }
@@ -147,6 +169,13 @@ function createPanelAddon(addonid, mainPath) {
         self.panel.post("askGemini", req);
       }
     },
+    onDockLogoTap: function (_sender) {
+      openPanelInstance(self, false);
+      refreshCommandsInstance(self);
+    },
+    onDockLogoPan: function (gesture) {
+      handleDockLogoPan(self, gesture);
+    },
     onProcessNewExcerpt: function (sender) {
       try {
         if (!Application.sharedInstance().checkNotifySenderInWindow(sender, self.window)) return;
@@ -159,21 +188,29 @@ function createPanelAddon(addonid, mainPath) {
       self.lastTappedNoteId = null;
       self.lastTappedNoteTitle = "";
       self.pendingAsk = null;
-      openPanelInstance(self, true);
+      self.manuallyClosed = false;
+      // 默认以单 Logo 悬浮球启动，点击 Logo 展开迷你栏，再点 Logo 弹出完整设置窗口
+      self.dockedToLogo = true;
+      showDockLogoButton(self);
+      refreshCommandsInstance(self);
     },
     notebookWillClose: function () {
       hideQuickAskButton(self);
+      hideDockLogoButton(self);
       teardownPanelInstance(self);
       self.currentTopicId = null;
       self.lastTappedNoteId = null;
       self.lastTappedNoteTitle = "";
       self.pendingAsk = null;
+      self.dockedToLogo = false;
       refreshCommandsInstance(self);
     },
     controllerWillLayoutSubviews: function (controller) {
-      if (!self.panel || !self.panel.floatingVisible) return;
-      if (controller === Application.sharedInstance().studyController(self.window)) {
+      if (controller !== Application.sharedInstance().studyController(self.window)) return;
+      if (self.panel && self.panel.floatingVisible) {
         layoutPanelInstance(self);
+      } else if (self.dockedToLogo) {
+        showDockLogoButton(self);
       }
     },
     queryAddonCommandStatus: function () {
@@ -181,17 +218,20 @@ function createPanelAddon(addonid, mainPath) {
         image: "icon.png",
         object: self,
         selector: "togglePanel:",
-        checked: Boolean(self.panel && self.panel.floatingVisible),
+        checked: Boolean((self.panel && self.panel.floatingVisible) || self.dockedToLogo),
       };
     },
     togglePanel: function (_sender) {
       if (self.panel && self.panel.floatingVisible) {
-        teardownPanelInstance(self);
+        dockToLogoInstance(self);
+        return;
+      }
+      if (self.dockedToLogo) {
+        openPanelInstance(self, false);
         refreshCommandsInstance(self);
         return;
       }
-      openPanelInstance(self, false);
-      refreshCommandsInstance(self);
+      dockToLogoInstance(self);
     },
   });
 }
