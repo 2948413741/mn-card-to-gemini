@@ -415,7 +415,7 @@ export function App({ onRegisterNativeAsk }: AppProps) {
       ) : showDiag ? (
         <div className="workspace-shell">
           <header className="ws-header">
-            <h1 className="ws-title">原生剪贴板诊断 · v0.6.5</h1>
+            <h1 className="ws-title">原生剪贴板诊断 · v0.6.6</h1>
             <button
               type="button"
               className="btn btn-xs btn-secondary"

@@ -1,8 +1,8 @@
-# CardToGemini v0.6.5（卡片菜单直出「问 Gemini」 + 一键剪贴板 + 自动跳转）
+# CardToGemini v0.6.6（卡片菜单直出「问 Gemini」 + 一键剪贴板 + 自动跳转）
 
 面向 **iPadOS（兼容 macOS）** 的 MarginNote 5 + Gemini 极速协同插件：在脑图或文档中**点一下任意卡片**，卡片旁会直接弹出蓝色 **「问 Gemini」** 按钮 → 点一下自动生成**无 OCR 干扰**的高清长图、静默写入系统剪贴板（`UIPasteboard`）并自动打开 Gemini（或执行你的 iPadOS 快捷指令），过去直接点粘贴即可！
 
-## v0.6.5 核心体验：点卡即现「问 Gemini」
+## v0.6.6 核心体验：点卡即现「问 Gemini」
 
 1. **点任意卡片**：MarginNote 弹出卡片菜单的同时，卡片旁自动浮出蓝色 **「问 Gemini」** 快捷按钮（智能避让原生菜单，菜单关闭时自动隐藏）。
 2. **点「问 Gemini」**：自动抓取该卡片原图与手写/笔记（已过滤 MarginNote 自动 OCR 文字，可切换跳过/包含折叠评论），渲染带当前 Prompt 的高清长图写入系统剪贴板，并自动按设定跳转 Gemini。
@@ -28,7 +28,7 @@
 ## iPad 更新步骤
 
 1. 在 MarginNote 5「设置 → 插件」删除旧版 `CardToGemini`。
-2. 从 Google Drive 或 GitHub Releases 导入 `CardToGemini-0.6.5.mnaddon` 与 `CardToGemini-0.6.5.mntemplate`。
+2. 从 Google Drive 或 GitHub Releases 导入 `CardToGemini-0.6.6.mnaddon` 与 `CardToGemini-0.6.6.mntemplate`。
 3. 切换到 **CardToGemini 协同模板** 并重新进入学习集，点击任意卡片即可看到 **「问 Gemini」** 按钮。
 
 ## 下载

@@ -9,6 +9,26 @@ function teardownPanelInstance(ctx) {
   try { if (typeof p.teardown === "function") p.teardown(); } catch (e) { /* ignore */ }
 }
 
+function layoutPanelInstance(ctx) {
+  try {
+    if (!ctx || !ctx.panel || !ctx.window) return;
+    var sc = Application.sharedInstance().studyController(ctx.window);
+    if (sc && typeof ctx.panel.showFloatingIn === "function") {
+      ctx.panel.showFloatingIn(sc);
+    }
+  } catch (e) { /* ignore */ }
+}
+
+function refreshCommandsInstance(ctx) {
+  try {
+    if (!ctx || !ctx.window) return;
+    var sc = Application.sharedInstance().studyController(ctx.window);
+    if (sc && typeof sc.refreshAddonCommands === "function") {
+      sc.refreshAddonCommands();
+    }
+  } catch (e) { /* ignore */ }
+}
+
 function consumePendingAskAction(ctx) {
   var pending = ctx && ctx.pendingAsk ? ctx.pendingAsk : null;
   if (ctx) ctx.pendingAsk = null;
@@ -44,7 +64,7 @@ function openPanelInstance(ctx, silent) {
       if (name === "__closed__") {
         try { if (typeof panel.clearMedia === "function") panel.clearMedia(); } catch (e) { /* ignore */ }
         ctx.panel = null;
-        ctx.refreshCommands();
+        refreshCommandsInstance(ctx);
         return { ok: true };
       }
       return { ok: false, error: "未知命令：" + String(name) };
@@ -52,8 +72,7 @@ function openPanelInstance(ctx, silent) {
     if (!panel.loadPanel()) return;
     ctx.panel = panel;
   }
-  var sc = Application.sharedInstance().studyController(ctx.window);
-  if (sc) ctx.panel.showFloatingIn(sc);
+  layoutPanelInstance(ctx);
 }
 
 function createPanelAddon(addonid, mainPath) {
@@ -132,21 +151,13 @@ function createPanelAddon(addonid, mainPath) {
       self.lastTappedNoteId = null;
       self.lastTappedNoteTitle = "";
       self.pendingAsk = null;
-      self.refreshCommands();
+      refreshCommandsInstance(self);
     },
     controllerWillLayoutSubviews: function (controller) {
       if (!self.panel || !self.panel.floatingVisible) return;
       if (controller === Application.sharedInstance().studyController(self.window)) {
-        self.layout();
+        layoutPanelInstance(self);
       }
-    },
-    openPanel: function () {
-      openPanelInstance(self, false);
-    },
-    layout: function () {
-      if (!self.panel) return;
-      var sc = Application.sharedInstance().studyController(self.window);
-      if (sc) self.panel.showFloatingIn(sc);
     },
     queryAddonCommandStatus: function () {
       return {
@@ -159,15 +170,11 @@ function createPanelAddon(addonid, mainPath) {
     togglePanel: function (_sender) {
       if (self.panel && self.panel.floatingVisible) {
         teardownPanelInstance(self);
-        self.refreshCommands();
+        refreshCommandsInstance(self);
         return;
       }
       openPanelInstance(self, false);
-      self.refreshCommands();
-    },
-    refreshCommands: function () {
-      var sc = Application.sharedInstance().studyController(self.window);
-      if (sc) sc.refreshAddonCommands();
+      refreshCommandsInstance(self);
     },
   });
 }

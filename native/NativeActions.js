@@ -140,7 +140,7 @@ function appendCommentAction(payload, fallbackTopicId) {
       if (format === "markdown" && typeof note.appendMarkdownComment === "function") note.appendMarkdownComment(text);
       else note.appendTextComment(text);
     });
-    Application.sharedInstance().refreshAfterDBChanged(topicid);
+    try { Application.sharedInstance().refreshAfterDBChanged(topicid); } catch (e) { /* ignore */ }
     return { ok: true, noteid: noteid, topicid: topicid, method: "native-undo-grouped" };
   } catch (err) {
     return { ok: false, error: toNativeErr(err) };
@@ -174,7 +174,7 @@ function createChildNoteAction(payload, fallbackTopicId) {
       if (child.noteId) createdId = String(child.noteId);
     });
     if (failReason) return { ok: false, error: failReason };
-    Application.sharedInstance().refreshAfterDBChanged(topicid);
+    try { Application.sharedInstance().refreshAfterDBChanged(topicid); } catch (e) { /* ignore */ }
     return { ok: true, noteid: createdId, parentNoteId: parentId, topicid: topicid, method: "native-child-note" };
   } catch (err) {
     return { ok: false, error: toNativeErr(err) };
