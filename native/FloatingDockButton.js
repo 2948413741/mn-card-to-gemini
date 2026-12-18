@@ -58,14 +58,10 @@ function ensureDockLogoButton(ctx, hostView) {
   }
   if (btn.layer) {
     btn.layer.cornerRadius = DOCK_BTN_SIZE / 2;
-    btn.layer.borderWidth = 1;
+    btn.layer.borderWidth = 0;
     try {
-      if (typeof UIColor !== "undefined") {
-        btn.layer.borderColor = UIColor.colorWithHexString(isDark ? "#333C52" : "#DDE3EE").CGColor;
-        btn.layer.shadowColor = UIColor.colorWithHexString("#0F172A").CGColor;
-      }
-      btn.layer.shadowOpacity = 0.16;
-      btn.layer.shadowRadius = 6;
+      btn.layer.shadowOpacity = isDark ? 0.32 : 0.16;
+      btn.layer.shadowRadius = 8;
       btn.layer.shadowOffset = { width: 0, height: 2 };
       btn.layer.masksToBounds = false;
     } catch (e) { /* ignore */ }

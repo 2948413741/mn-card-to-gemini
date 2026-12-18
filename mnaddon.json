@@ -2,7 +2,7 @@
   "addonid": "com.cardtogemini.addon",
   "author": "CardToGemini",
   "title": "CardToGemini",
-  "version": "0.6.8",
+  "version": "0.6.9",
   "marginnote_version_min": "4.5.0",
   "immersiveOnly": true,
   "panel": "index.html",

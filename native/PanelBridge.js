@@ -32,10 +32,22 @@ function refreshCommandsInstance(ctx) {
 function dockToLogoInstance(ctx) {
   if (!ctx) return { ok: false };
   ctx.dockedToLogo = true;
+  ctx.pendingReturnToDock = false;
   teardownPanelInstance(ctx);
   showDockLogoButton(ctx);
   refreshCommandsInstance(ctx);
   return { ok: true };
+}
+
+function finishQuickAskAction(ctx, payload) {
+  var openRes = { ok: true };
+  if (payload && typeof payload.url === "string" && payload.url.trim()) {
+    openRes = openUrlAction({ url: payload.url.trim() });
+  }
+  if (ctx && ctx.pendingReturnToDock) {
+    dockToLogoInstance(ctx);
+  }
+  return openRes;
 }
 
 function consumePendingAskAction(ctx) {
@@ -71,11 +83,13 @@ function openPanelInstance(ctx, silent) {
       if (name === "savePrefs") return savePrefsAction(ctx, payload);
       if (name === "consumePendingAsk") return consumePendingAskAction(ctx);
       if (name === "dockToLogo") return dockToLogoInstance(ctx);
+      if (name === "finishQuickAsk") return finishQuickAskAction(ctx, payload);
       if (name === "probeCapabilities") return probeAction(panel);
       if (name === "showHud") return showHudAction(ctx, payload);
       if (name === "__closed__") {
         try { if (typeof panel.clearMedia === "function") panel.clearMedia(); } catch (e) { /* ignore */ }
         ctx.panel = null;
+        ctx.pendingReturnToDock = false;
         if (!ctx.manuallyClosed) {
           ctx.dockedToLogo = true;
           showDockLogoButton(ctx);
@@ -103,6 +117,7 @@ function createPanelAddon(addonid, mainPath) {
       self.dockLogoPos = null;
       self.dockDragOrigin = null;
       self.dockedToLogo = false;
+      self.pendingReturnToDock = false;
       self.manuallyClosed = false;
       self.currentTopicId = null;
       self.lastTappedNoteId = null;
@@ -161,6 +176,8 @@ function createPanelAddon(addonid, mainPath) {
       self.quickAskOpenedAt = 0;
       hideQuickAskButton(self);
       if (!self.lastTappedNoteId) return;
+      var wasDocked = Boolean(self.dockedToLogo && !(self.panel && self.panel.floatingVisible));
+      self.pendingReturnToDock = wasDocked;
       self.askSeq = (self.askSeq || 0) + 1;
       var req = { noteId: self.lastTappedNoteId, seq: self.askSeq };
       self.pendingAsk = req;
@@ -170,6 +187,7 @@ function createPanelAddon(addonid, mainPath) {
       }
     },
     onDockLogoTap: function (_sender) {
+      self.pendingReturnToDock = false;
       openPanelInstance(self, false);
       refreshCommandsInstance(self);
     },

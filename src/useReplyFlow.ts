@@ -11,7 +11,7 @@ import {
   listStudySetCards,
   probeRestCapabilities,
 } from "./mnApi";
-import { findPromptById } from "./settings";
+import { findPromptById, loadLastAskedNoteId, saveLastAskedNoteId } from "./settings";
 import type {
   CardItem,
   NativeCapabilityReport,
@@ -92,6 +92,16 @@ export function useReplyFlow({
         } else {
           destination = targetCard;
           if (!destination) {
+            const savedId = loadLastAskedNoteId();
+            if (savedId) {
+              const restored = await fetchCardsByIds([savedId]);
+              if (restored[0]) {
+                destination = restored[0];
+                setTargetCard(restored[0]);
+              }
+            }
+          }
+          if (!destination) {
             const sel = await getActiveSelection(bridge);
             const fallbackId = sel.focusedNoteId ?? sel.noteIds[0];
             if (fallbackId) {
@@ -99,6 +109,7 @@ export function useReplyFlow({
               if (fetched[0]) {
                 destination = fetched[0];
                 setTargetCard(fetched[0]);
+                saveLastAskedNoteId(fetched[0].noteid);
               }
             }
           }

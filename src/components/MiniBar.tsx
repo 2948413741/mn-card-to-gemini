@@ -102,7 +102,25 @@ export function MiniBar({
           aria-label="点击 Logo 打开设置与工作区"
           title="点击 Logo 打开设置与工作区"
         >
-          <img src="./icon.png" alt="" className="mini-logo-img" />
+          <svg
+            className="mini-logo-img"
+            viewBox="0 0 32 32"
+            width="22"
+            height="22"
+            aria-hidden="true"
+          >
+            <defs>
+              <linearGradient id="ctgGeminiGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#3B82F6" />
+                <stop offset="52%" stopColor="#8B5CF6" />
+                <stop offset="100%" stopColor="#EC4899" />
+              </linearGradient>
+            </defs>
+            <path
+              fill="url(#ctgGeminiGrad)"
+              d="M16 2C16.9 9.7 22.3 15.1 30 16C22.3 16.9 16.9 22.3 16 30C15.1 22.3 9.7 16.9 2 16C9.7 15.1 15.1 9.7 16 2Z"
+            />
+          </svg>
         </button>
 
         {buttons.length > 0 ? (

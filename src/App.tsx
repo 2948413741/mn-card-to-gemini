@@ -13,6 +13,7 @@ import {
   getDefaultPrefs,
   loadLocalPrefs,
   normalizePrefs,
+  saveLastAskedNoteId,
   saveLocalPrefs,
 } from "./settings";
 import type {
@@ -155,7 +156,7 @@ export function App({ onRegisterNativeAsk }: AppProps) {
   }, [queue]);
 
   const copyCardsAsImage = useCallback(
-    async (cards: CardItem[], reuseCached: boolean) => {
+    async (cards: CardItem[], reuseCached: boolean, fromQuickAsk = false) => {
       const canvas = canvasRef.current;
       if (!canvas) {
         showNotice("error", "渲染画布未就绪");
@@ -177,7 +178,15 @@ export function App({ onRegisterNativeAsk }: AppProps) {
             : `长图已写入剪贴板（${cards.length} 卡），正在打开 Gemini...`;
         showNotice("success", msg);
         void bridge.showHud(`✅ ${msg}`, 1.2);
-        await triggerAfterCopyJump();
+        if (fromQuickAsk) {
+          const targetUrl = buildAfterCopyUrl(cur.afterCopyAction, cur.shortcutName);
+          const finishRes = await bridge.finishQuickAsk(targetUrl);
+          if (!finishRes.ok) {
+            showNotice("warning", `已复制，但跳转失败：${finishRes.error ?? "请手动切换"}`);
+          }
+        } else {
+          await triggerAfterCopyJump();
+        }
       } else {
         setShowDiag(false);
         switchMode("workspace");
@@ -226,12 +235,17 @@ export function App({ onRegisterNativeAsk }: AppProps) {
         if (cards.length === 0) {
           showNotice("warning", "未能读取该卡片内容，请重试");
           void bridge.showHud("未能读取卡片内容", 1.2);
+          await bridge.finishQuickAsk(null);
           return;
         }
-        if (cards[0]) setTargetCard(cards[0]);
-        await copyCardsAsImage(cards, false);
+        if (cards[0]) {
+          setTargetCard(cards[0]);
+          saveLastAskedNoteId(cards[0].noteid);
+        }
+        await copyCardsAsImage(cards, false, true);
       } catch (err) {
         showNotice("error", `问 Gemini 失败：${getErrorText(err)}`);
+        await bridge.finishQuickAsk(null);
       } finally {
         setBusy(false);
       }
@@ -441,7 +455,7 @@ export function App({ onRegisterNativeAsk }: AppProps) {
       ) : showDiag ? (
         <div className="workspace-shell">
           <header className="ws-header">
-            <h1 className="ws-title">原生剪贴板诊断 · v0.6.8</h1>
+            <h1 className="ws-title">原生剪贴板诊断 · v0.6.9</h1>
             <button
               type="button"
               className="btn btn-xs btn-secondary"

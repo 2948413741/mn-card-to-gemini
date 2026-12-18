@@ -101,8 +101,8 @@ function showQuickAskButton(ctx, sender) {
       x = clampVal(Math.round(rect.x + rect.width / 2 - btnW / 2), 12, Math.max(12, viewW - btnW - 12));
       var aboveY = Math.round(rect.y - btnH - gap);
       var belowY = Math.round(rect.y + rect.height + gap);
-      // MN 弹出菜单 arrow=0 或 2 时原生黑菜单在摘录/卡片下方，按钮应反向翻到上方避免重合
-      var nativeMenuBelow = arrow === 0 || arrow === 2;
+      // MN5 弹出菜单使用 UIMenuControllerArrowDirection：arrow=1 箭头朝上（黑菜单在下方），arrow=2/0 黑菜单在上方
+      var nativeMenuBelow = arrow === 1;
       if (nativeMenuBelow) {
         if (aboveY >= minY) {
           y = aboveY;

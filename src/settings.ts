@@ -269,6 +269,29 @@ export function saveLocalPrefs(prefs: UserPrefs): void {
   }
 }
 
+const LAST_ASKED_KEY = "ctg_last_asked_noteid";
+
+export function saveLastAskedNoteId(noteid: string | null): void {
+  try {
+    if (noteid && noteid.trim()) {
+      localStorage.setItem(LAST_ASKED_KEY, noteid.trim());
+    } else {
+      localStorage.removeItem(LAST_ASKED_KEY);
+    }
+  } catch {
+    // 忽略 WebView 存储异常
+  }
+}
+
+export function loadLastAskedNoteId(): string | null {
+  try {
+    const val = localStorage.getItem(LAST_ASKED_KEY);
+    return val && val.trim() ? val.trim() : null;
+  } catch {
+    return null;
+  }
+}
+
 export function buildAfterCopyUrl(
   action: AfterCopyAction,
   shortcutName: string,
