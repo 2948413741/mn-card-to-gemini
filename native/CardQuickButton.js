@@ -75,9 +75,13 @@ function showQuickAskButton(ctx, sender) {
     var viewH = bounds.height || 768;
     var btnW = 104;
     var btnH = 36;
+    var gap = 12;
+    var minY = 56;
+    var maxY = Math.max(minY, viewH - btnH - 16);
 
     var info = sender && sender.userInfo ? sender.userInfo : null;
     var rawRect = info ? parseWinRect(info.winRect) : null;
+    var arrow = info && typeof info.arrow === "number" ? info.arrow : -1;
     var rect = rawRect;
     if (rawRect && typeof hostView.convertRectFromView === "function") {
       try {
@@ -92,14 +96,31 @@ function showQuickAskButton(ctx, sender) {
 
     var x = Math.round((viewW - btnW) / 2);
     var y = Math.round(viewH - 130);
+    var placed = "fallback";
     if (rect) {
       x = clampVal(Math.round(rect.x + rect.width / 2 - btnW / 2), 12, Math.max(12, viewW - btnW - 12));
-      // 固定放在卡片下方，避免与卡片上方的原生弹出菜单重合
-      var belowY = Math.round(rect.y + rect.height + 12);
-      var maxY = Math.max(56, viewH - btnH - 16);
-      y = clampVal(belowY, 56, maxY);
+      var aboveY = Math.round(rect.y - btnH - gap);
+      var belowY = Math.round(rect.y + rect.height + gap);
+      // MN 弹出菜单 arrow=0 或 2 时原生黑菜单在摘录/卡片下方，按钮应反向翻到上方避免重合
+      var nativeMenuBelow = arrow === 0 || arrow === 2;
+      if (nativeMenuBelow) {
+        if (aboveY >= minY) {
+          y = aboveY;
+          placed = "above";
+        } else {
+          y = clampVal(belowY + 52, minY, maxY);
+          placed = "below-offset";
+        }
+      } else if (belowY <= maxY) {
+        y = belowY;
+        placed = "below";
+      } else {
+        y = clampVal(aboveY, minY, maxY);
+        placed = "above-fallback";
+      }
     }
 
+    ctx.lastPopupDebug = { arrow: arrow, placed: placed, y: y };
     btn.frame = { x: x, y: y, width: btnW, height: btnH };
     btn.hidden = false;
     hostView.bringSubviewToFront(btn);

@@ -5,6 +5,7 @@ export type ReplyMode = "comment" | "child-card";
 export type ReplyTargetMode = "last-asked" | "selected";
 export type ChildTitleMode = "auto" | "preset" | "custom";
 export type TableRenderMode = "html" | "markdown" | "list";
+export type MiniBarButtonId = "copy-image" | "copy-md" | "queue" | "reply";
 
 export interface OpenUrlResult {
   ok: boolean;
@@ -45,6 +46,9 @@ export interface UserPrefs {
   childTitleMode: ChildTitleMode;
   childCustomTitle: string;
   tableRenderMode: TableRenderMode;
+  miniWidth: number;
+  miniButtons: MiniBarButtonId[];
+  miniShowPrompt: boolean;
 }
 
 export interface NativePrefsResult {

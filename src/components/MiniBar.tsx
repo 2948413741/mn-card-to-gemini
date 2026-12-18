@@ -1,80 +1,147 @@
-import type { ReplyMode, StatusNotice } from "../types";
+import { getAllPrompts } from "../settings";
+import type {
+  MiniBarButtonId,
+  PromptPreset,
+  StatusNotice,
+  UserPrefs,
+} from "../types";
 
 interface MiniBarProps {
   queueCount: number;
-  replyMode: ReplyMode;
+  prefs: UserPrefs;
   busy: boolean;
   notice: StatusNotice | null;
   onOneTapCopyImage: () => void;
   onOneTapCopyMarkdown: () => void;
   onQueueCurrent: () => void;
   onOneTapReply: () => void;
+  onSelectPrompt: (prompt: PromptPreset) => void;
   onExpandWorkspace: () => void;
 }
 
 export function MiniBar({
   queueCount,
-  replyMode,
+  prefs,
   busy,
   notice,
   onOneTapCopyImage,
   onOneTapCopyMarkdown,
   onQueueCurrent,
   onOneTapReply,
+  onSelectPrompt,
   onExpandWorkspace,
 }: MiniBarProps) {
-  return (
-    <section className="mini-shell" aria-label="CardToGemini 一键剪贴板浮条">
-      <div className="mini-row-5">
+  const buttons = prefs.miniButtons;
+  const allPrompts = getAllPrompts(prefs);
+  const isChild = prefs.replyMode === "child-card";
+
+  const renderButton = (id: MiniBarButtonId) => {
+    if (id === "copy-image") {
+      return (
         <button
+          key={id}
           type="button"
-          className="btn btn-primary"
+          className="btn btn-mini btn-primary"
           disabled={busy}
           onClick={onOneTapCopyImage}
         >
-          {busy ? "复制中" : queueCount > 0 ? `复制图(${queueCount})` : "复制图"}
+          {busy ? "复制中" : queueCount > 0 ? `图(${queueCount})` : "复制图"}
         </button>
-
+      );
+    }
+    if (id === "copy-md") {
+      return (
         <button
+          key={id}
           type="button"
-          className="btn btn-secondary"
+          className="btn btn-mini btn-secondary"
           disabled={busy}
           onClick={onOneTapCopyMarkdown}
         >
           复制文
         </button>
-
+      );
+    }
+    if (id === "queue") {
+      return (
         <button
+          key={id}
           type="button"
-          className="btn btn-pill"
+          className="btn btn-mini btn-pill"
           disabled={busy}
           onClick={onQueueCurrent}
           title="将当前选中卡片暂存进多卡拼图队列"
         >
-          {queueCount > 0 ? `+卡(${queueCount})` : "+ 拼卡"}
+          {queueCount > 0 ? `+卡(${queueCount})` : "+拼卡"}
         </button>
+      );
+    }
+    return (
+      <button
+        key={id}
+        type="button"
+        className="btn btn-mini btn-accent"
+        disabled={busy}
+        onClick={onOneTapReply}
+        title={isChild ? "回贴为子卡片" : "回贴为卡片批注"}
+      >
+        {isChild ? "回子卡" : "回贴"}
+      </button>
+    );
+  };
+
+  return (
+    <section className="mini-shell" aria-label="CardToGemini 紧凑浮条">
+      <div className="mini-action-row">
+        {buttons.length > 0 ? (
+          buttons.map(renderButton)
+        ) : (
+          <button
+            type="button"
+            className="btn btn-mini btn-primary"
+            onClick={onExpandWorkspace}
+          >
+            CardToGemini
+          </button>
+        )}
 
         <button
           type="button"
-          className="btn btn-accent"
-          disabled={busy}
-          onClick={onOneTapReply}
-          title={replyMode === "child-card" ? "回贴为子卡片" : "回贴为卡片批注"}
-        >
-          {replyMode === "child-card" ? "回子卡" : "回贴"}
-        </button>
-
-        <button
-          type="button"
-          className="btn btn-ghost"
+          className="btn btn-mini btn-mini-expand btn-ghost"
           onClick={onExpandWorkspace}
+          aria-label="展开工作区"
+          title="展开工作区与设置"
         >
-          展开
+          ⤢
         </button>
       </div>
 
+      {prefs.miniShowPrompt ? (
+        <div className="mini-prompt-tray" role="tablist" aria-label="收起态指令切换">
+          {allPrompts.map((prompt) => {
+            const active = prompt.id === prefs.presetId;
+            return (
+              <button
+                key={prompt.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                className={
+                  active
+                    ? "mini-prompt-seg mini-prompt-seg-active"
+                    : "mini-prompt-seg"
+                }
+                onClick={() => onSelectPrompt(prompt)}
+              >
+                {prompt.label}
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+
       {notice ? (
-        <p className={`notice notice-${notice.kind}`} role="status">
+        <p className={`notice notice-compact notice-${notice.kind}`} role="status">
           {notice.text}
         </p>
       ) : null}

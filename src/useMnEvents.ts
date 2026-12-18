@@ -1,10 +1,27 @@
 import { useEffect, useRef } from "react";
 
 import { fetchCardsByIds } from "./mnApi";
+import { clampMiniWidth, DEFAULT_MINI_WIDTH } from "./settings";
 import type { CardItem, PanelMode } from "./types";
 
-export const MINI_SIZE = { width: 396, height: 108 };
-export const WORKSPACE_SIZE = { width: 400, height: 560 };
+export interface MiniPanelLayout {
+  width: number;
+  showPrompt: boolean;
+  hasNotice: boolean;
+}
+
+export const WORKSPACE_SIZE = { width: 400, height: 580 };
+
+export function computeMiniSize(layout?: Partial<MiniPanelLayout>): {
+  width: number;
+  height: number;
+} {
+  const width = clampMiniWidth(layout?.width ?? DEFAULT_MINI_WIDTH);
+  const showPrompt = layout?.showPrompt ?? true;
+  const hasNotice = layout?.hasNotice ?? false;
+  const height = 82 + (showPrompt ? 34 : 0) + (hasNotice ? 30 : 0);
+  return { width, height };
+}
 
 interface UseMnEventsParams {
   onEnqueueCard: (noteid: string) => Promise<void>;
@@ -14,10 +31,13 @@ interface UseMnEventsParams {
   getQueuedNoteIds: () => string[];
 }
 
-export function applyPanelMode(mode: PanelMode): void {
+export function applyPanelMode(
+  mode: PanelMode,
+  miniLayout?: Partial<MiniPanelLayout>,
+): void {
   if (typeof mn === "undefined") return;
   mn.mode(mode);
-  const dim = mode === "mini" ? MINI_SIZE : WORKSPACE_SIZE;
+  const dim = mode === "mini" ? computeMiniSize(miniLayout) : WORKSPACE_SIZE;
   mn.size(dim.width, dim.height);
 }
 
@@ -30,7 +50,6 @@ export function useMnEvents(params: UseMnEventsParams): void {
 
   useEffect(() => {
     if (typeof mn === "undefined") return;
-    applyPanelMode("mini");
 
     mn.on("cardCommand", (raw) => {
       mn.log("[CardToGemini] cardCommand:", raw);

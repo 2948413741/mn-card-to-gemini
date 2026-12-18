@@ -2,6 +2,7 @@ import { GEMINI_WEB_URL, PROMPT_PRESETS } from "./presets";
 import type {
   AfterCopyAction,
   ChildTitleMode,
+  MiniBarButtonId,
   PromptPreset,
   ReplyMode,
   ReplyTargetMode,
@@ -14,6 +15,16 @@ const LEGACY_ACTION_KEY = "ctg_after_copy_action";
 const LEGACY_SHORTCUT_KEY = "ctg_shortcut_name";
 export const DEFAULT_SHORTCUT_NAME = "打开Gemini";
 export const DEFAULT_CHILD_TITLE = "Gemini 解析";
+export const MIN_MINI_WIDTH = 156;
+export const MAX_MINI_WIDTH = 400;
+export const DEFAULT_MINI_WIDTH = 220;
+export const ALL_MINI_BUTTONS: MiniBarButtonId[] = [
+  "copy-image",
+  "copy-md",
+  "queue",
+  "reply",
+];
+export const DEFAULT_MINI_BUTTONS: MiniBarButtonId[] = ["copy-image", "reply"];
 
 export function getAllPrompts(prefs: Pick<UserPrefs, "customPrompts" | "presetOverrides">): PromptPreset[] {
   const builtins: PromptPreset[] = PROMPT_PRESETS.map((p) => ({
@@ -41,6 +52,11 @@ export function findPromptById(
   return getAllPrompts(prefs).find((p) => p.id === id);
 }
 
+export function clampMiniWidth(val: number): number {
+  if (!Number.isFinite(val)) return DEFAULT_MINI_WIDTH;
+  return Math.max(MIN_MINI_WIDTH, Math.min(MAX_MINI_WIDTH, Math.round(val)));
+}
+
 export function getDefaultPrefs(): UserPrefs {
   const first = PROMPT_PRESETS[0];
   return {
@@ -58,6 +74,9 @@ export function getDefaultPrefs(): UserPrefs {
     childTitleMode: "auto",
     childCustomTitle: DEFAULT_CHILD_TITLE,
     tableRenderMode: "html",
+    miniWidth: DEFAULT_MINI_WIDTH,
+    miniButtons: [...DEFAULT_MINI_BUTTONS],
+    miniShowPrompt: true,
   };
 }
 
@@ -92,6 +111,22 @@ function sanitizeOverrides(
     }
   }
   return out;
+}
+
+function sanitizeMiniButtons(
+  raw: unknown,
+  fallback: MiniBarButtonId[],
+): MiniBarButtonId[] {
+  if (!Array.isArray(raw)) return fallback;
+  const valid = new Set<string>(ALL_MINI_BUTTONS);
+  const picked = new Set<MiniBarButtonId>();
+  for (const item of raw) {
+    if (typeof item === "string" && valid.has(item)) {
+      picked.add(item as MiniBarButtonId);
+    }
+  }
+  // 保持固定顺序，允许空数组（此时仅显示展开按钮与可选指令条）
+  return ALL_MINI_BUTTONS.filter((id) => picked.has(id));
 }
 
 export function normalizePrefs(
@@ -167,6 +202,16 @@ export function normalizePrefs(
     raw.tableRenderMode === "list"
       ? raw.tableRenderMode
       : base.tableRenderMode;
+  const miniWidth =
+    typeof raw.miniWidth === "number" ? clampMiniWidth(raw.miniWidth) : base.miniWidth;
+  const miniButtons =
+    raw.miniButtons !== undefined
+      ? sanitizeMiniButtons(raw.miniButtons, base.miniButtons)
+      : base.miniButtons;
+  const miniShowPrompt =
+    typeof raw.miniShowPrompt === "boolean"
+      ? raw.miniShowPrompt
+      : base.miniShowPrompt;
 
   return {
     presetId,
@@ -183,6 +228,9 @@ export function normalizePrefs(
     childTitleMode,
     childCustomTitle,
     tableRenderMode,
+    miniWidth,
+    miniButtons,
+    miniShowPrompt,
   };
 }
 

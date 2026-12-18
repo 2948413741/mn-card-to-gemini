@@ -46,7 +46,7 @@ function openPanelInstance(ctx, silent) {
       if (!silent && ctx.window) Application.sharedInstance().showHUD("请先切换到 CardToGemini 场景模板", ctx.window, 2);
       return;
     }
-    panel.panelWidth = 400;
+    panel.panelWidth = 220;
     panel.maxContentHeight = 640;
     panel.onMessage = function (name, payload) {
       if (name === "copyTextToClipboard") return copyTextAction(payload);
@@ -85,6 +85,8 @@ function createPanelAddon(addonid, mainPath) {
       self.currentTopicId = null;
       self.lastTappedNoteId = null;
       self.lastTappedNoteTitle = "";
+      self.quickAskNoteId = null;
+      self.quickAskOpenedAt = 0;
       self.askSeq = 0;
       self.pendingAsk = null;
       self.cachedPrefs = null;
@@ -107,8 +109,11 @@ function createPanelAddon(addonid, mainPath) {
         if (!Application.sharedInstance().checkNotifySenderInWindow(sender, self.window)) return;
         var note = sender && sender.userInfo ? sender.userInfo.note : null;
         if (note && note.noteId) {
-          self.lastTappedNoteId = String(note.noteId);
+          var id = String(note.noteId);
+          self.lastTappedNoteId = id;
           self.lastTappedNoteTitle = String(note.noteTitle || note.excerptText || "").slice(0, 40);
+          self.quickAskNoteId = id;
+          self.quickAskOpenedAt = Date.now();
           showQuickAskButton(self, sender);
         }
       } catch (e) { /* ignore */ }
@@ -116,10 +121,22 @@ function createPanelAddon(addonid, mainPath) {
     onClosePopupMenuOnNote: function (sender) {
       try {
         if (!Application.sharedInstance().checkNotifySenderInWindow(sender, self.window)) return;
+        var closeNote = sender && sender.userInfo ? sender.userInfo.note : null;
+        var closeId = closeNote && closeNote.noteId ? String(closeNote.noteId) : "";
+        // 忽略切换卡片或重复点击已选中摘录时，旧菜单销毁补发的过期关闭通知
+        if (closeId && self.quickAskNoteId && closeId !== self.quickAskNoteId) {
+          return;
+        }
+        if (self.quickAskOpenedAt && Date.now() - self.quickAskOpenedAt < 450) {
+          return;
+        }
+        self.quickAskNoteId = null;
         hideQuickAskButton(self);
       } catch (e) { /* ignore */ }
     },
     onQuickAskTap: function (_sender) {
+      self.quickAskNoteId = null;
+      self.quickAskOpenedAt = 0;
       hideQuickAskButton(self);
       if (!self.lastTappedNoteId) return;
       self.askSeq = (self.askSeq || 0) + 1;

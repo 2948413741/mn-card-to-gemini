@@ -103,14 +103,88 @@ body {
 }
 
 .mode-mini {
-  padding: calc(var(--drag-safe) + 2px) 10px 8px;
+  padding: calc(var(--drag-safe) + 2px) 8px 8px;
 }
 
-/* Mini 1-Row Strip */
+/* Mini Compact Card (inspired by MN5 compact floating card) */
 .mini-shell {
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+
+.mini-action-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.btn-mini {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 34px;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.btn-mini-expand {
+  flex: 0 0 32px;
+  width: 32px;
+  padding: 0;
+  font-size: 14px;
+}
+
+.mini-prompt-tray {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.mini-prompt-tray::-webkit-scrollbar {
+  display: none;
+}
+
+.mini-prompt-seg {
+  flex: 1 0 auto;
+  min-height: 24px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.mini-prompt-seg-active {
+  background: var(--surface);
+  color: var(--primary);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.1);
+}
+
+.settings-divider {
+  height: 1px;
+  background: var(--border);
+  margin: 2px 0;
+}
+
+.notice-compact {
+  padding: 4px 8px;
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .mini-row,

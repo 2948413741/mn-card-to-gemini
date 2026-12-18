@@ -86,8 +86,29 @@ export function App({ onRegisterNativeAsk }: AppProps) {
 
   const switchMode = useCallback((nextMode: PanelMode) => {
     setMode(nextMode);
-    applyPanelMode(nextMode);
+    const cur = prefsRef.current;
+    applyPanelMode(nextMode, {
+      width: cur.miniWidth,
+      showPrompt: cur.miniShowPrompt,
+      hasNotice: false,
+    });
   }, []);
+
+  useEffect(() => {
+    applyPanelMode(mode, {
+      width: prefs.miniWidth,
+      showPrompt: prefs.miniShowPrompt,
+      hasNotice: Boolean(notice),
+    });
+  }, [mode, prefs.miniWidth, prefs.miniShowPrompt, notice]);
+
+  useEffect(() => {
+    if (mode !== "mini" || !notice) return;
+    const timer = setTimeout(() => {
+      setNotice(null);
+    }, 2600);
+    return () => clearTimeout(timer);
+  }, [mode, notice]);
 
   const showNotice = useCallback((kind: StatusNotice["kind"], text: string) => {
     setNotice({ kind, text });
@@ -403,19 +424,23 @@ export function App({ onRegisterNativeAsk }: AppProps) {
       {mode === "mini" ? (
         <MiniBar
           queueCount={queue.length}
-          replyMode={prefs.replyMode}
+          prefs={prefs}
           busy={busy}
           notice={notice}
           onOneTapCopyImage={() => void handleOneTapCopyImage()}
           onOneTapCopyMarkdown={() => void handleOneTapCopyMarkdown()}
           onQueueCurrent={() => void handleQueueCurrent()}
           onOneTapReply={() => void handleOneTapReply()}
+          onSelectPrompt={(prompt) => {
+            updatePrefs({ presetId: prompt.id, promptText: prompt.text });
+            void bridge.showHud(`指令：${prompt.label}`, 0.9);
+          }}
           onExpandWorkspace={() => switchMode("workspace")}
         />
       ) : showDiag ? (
         <div className="workspace-shell">
           <header className="ws-header">
-            <h1 className="ws-title">原生剪贴板诊断 · v0.6.6</h1>
+            <h1 className="ws-title">原生剪贴板诊断 · v0.6.7</h1>
             <button
               type="button"
               className="btn btn-xs btn-secondary"
