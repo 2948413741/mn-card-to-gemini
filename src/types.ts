@@ -1,6 +1,10 @@
 export type PanelMode = "mini" | "workspace";
 export type WriteFormat = "markdown" | "text";
 export type AfterCopyAction = "gemini-web" | "shortcut" | "none";
+export type ReplyMode = "comment" | "child-card";
+export type ReplyTargetMode = "last-asked" | "selected";
+export type ChildTitleMode = "auto" | "preset" | "custom";
+export type TableRenderMode = "html" | "markdown" | "list";
 
 export interface OpenUrlResult {
   ok: boolean;
@@ -19,14 +23,28 @@ export interface PendingAskResult {
   seq: number;
 }
 
+export interface PromptPreset {
+  id: string;
+  label: string;
+  text: string;
+  builtin?: boolean;
+}
+
 export interface UserPrefs {
   presetId: string;
   promptText: string;
+  customPrompts: PromptPreset[];
+  presetOverrides: Record<string, string>;
   afterCopyAction: AfterCopyAction;
   shortcutName: string;
   autoExcerpt: boolean;
   autoWriteOnPaste: boolean;
   includeCollapsedComments: boolean;
+  replyMode: ReplyMode;
+  replyTargetMode: ReplyTargetMode;
+  childTitleMode: ChildTitleMode;
+  childCustomTitle: string;
+  tableRenderMode: TableRenderMode;
 }
 
 export interface NativePrefsResult {
@@ -68,12 +86,6 @@ export interface StudyCardSummary {
   docPage: number | null;
 }
 
-export interface PromptPreset {
-  id: string;
-  label: string;
-  text: string;
-}
-
 export interface RenderedLongImage {
   dataUrl: string;
   base64: string;
@@ -106,12 +118,14 @@ export interface NativeSelectionResult {
   noteIds: string[];
   focusedNoteId: string | null;
   focusedTitle: string;
+  isLive?: boolean;
   error?: string;
 }
 
 export interface NativeCommentResult {
   ok: boolean;
   noteid?: string;
+  parentNoteId?: string;
   topicid?: string;
   method?: string;
   error?: string;

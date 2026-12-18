@@ -1,7 +1,8 @@
-import type { StatusNotice } from "../types";
+import type { ReplyMode, StatusNotice } from "../types";
 
 interface MiniBarProps {
   queueCount: number;
+  replyMode: ReplyMode;
   busy: boolean;
   notice: StatusNotice | null;
   onOneTapCopyImage: () => void;
@@ -13,6 +14,7 @@ interface MiniBarProps {
 
 export function MiniBar({
   queueCount,
+  replyMode,
   busy,
   notice,
   onOneTapCopyImage,
@@ -57,8 +59,9 @@ export function MiniBar({
           className="btn btn-accent"
           disabled={busy}
           onClick={onOneTapReply}
+          title={replyMode === "child-card" ? "回贴为子卡片" : "回贴为卡片批注"}
         >
-          回贴
+          {replyMode === "child-card" ? "回子卡" : "回贴"}
         </button>
 
         <button

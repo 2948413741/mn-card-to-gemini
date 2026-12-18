@@ -8,7 +8,6 @@ import { InstantWorkspace } from "./components/InstantWorkspace";
 import { MiniBar } from "./components/MiniBar";
 import { formatCardsAsMarkdown } from "./markdown";
 import { fetchCardsByIds, getActiveSelection } from "./mnApi";
-import { PROMPT_PRESETS } from "./presets";
 import {
   buildAfterCopyUrl,
   getDefaultPrefs,
@@ -17,7 +16,6 @@ import {
   saveLocalPrefs,
 } from "./settings";
 import type {
-  AfterCopyAction,
   CardItem,
   NativeAskRequest,
   NativeCapabilityReport,
@@ -49,7 +47,6 @@ export function App({ onRegisterNativeAsk }: AppProps) {
   const [queue, setQueue] = useState<CardItem[]>([]);
   const [targetCard, setTargetCard] = useState<CardItem | null>(null);
   const [prefs, setPrefs] = useState<UserPrefs>(() => loadLocalPrefs());
-  const [showPromptEditor, setShowPromptEditor] = useState<boolean>(false);
   const [markdownFallback, setMarkdownFallback] = useState<string>("");
   const [pickerOpen, setPickerOpen] = useState<boolean>(false);
   const [studyCards, setStudyCards] = useState<StudyCardSummary[]>([]);
@@ -167,8 +164,13 @@ export function App({ onRegisterNativeAsk }: AppProps) {
       }
     },
     [
-      currentRenderKey, renderedImage, renderedKey,
-      setRenderedImage, showNotice, switchMode, triggerAfterCopyJump,
+      currentRenderKey,
+      renderedImage,
+      renderedKey,
+      setRenderedImage,
+      showNotice,
+      switchMode,
+      triggerAfterCopyJump,
     ],
   );
 
@@ -334,6 +336,7 @@ export function App({ onRegisterNativeAsk }: AppProps) {
   } = useReplyFlow({
     bridge,
     targetCard,
+    prefsRef,
     pickerOpen,
     setBusy,
     setTargetCard,
@@ -364,26 +367,6 @@ export function App({ onRegisterNativeAsk }: AppProps) {
     onRefreshQueuedCards: mergeCardsIntoQueue,
     getQueuedNoteIds: () => queue.map((c) => c.noteid),
   });
-
-  const handleChangeAfterCopyAction = (next: AfterCopyAction) => {
-    updatePrefs({ afterCopyAction: next });
-  };
-
-  const handleChangeShortcutName = (name: string) => {
-    updatePrefs({ shortcutName: name });
-  };
-
-  const handleSelectPreset = (id: string) => {
-    const found = PROMPT_PRESETS.find((p) => p.id === id);
-    updatePrefs({
-      presetId: id,
-      promptText: found ? found.text : prefsRef.current.promptText,
-    });
-  };
-
-  const handleChangePrompt = (val: string) => {
-    updatePrefs({ promptText: val });
-  };
 
   const handleAddStudyCard = async (noteid: string) => {
     setBusy(true);
@@ -420,6 +403,7 @@ export function App({ onRegisterNativeAsk }: AppProps) {
       {mode === "mini" ? (
         <MiniBar
           queueCount={queue.length}
+          replyMode={prefs.replyMode}
           busy={busy}
           notice={notice}
           onOneTapCopyImage={() => void handleOneTapCopyImage()}
@@ -431,7 +415,7 @@ export function App({ onRegisterNativeAsk }: AppProps) {
       ) : showDiag ? (
         <div className="workspace-shell">
           <header className="ws-header">
-            <h1 className="ws-title">原生剪贴板诊断 · v0.6.4</h1>
+            <h1 className="ws-title">原生剪贴板诊断 · v0.6.5</h1>
             <button
               type="button"
               className="btn btn-xs btn-secondary"
@@ -451,30 +435,17 @@ export function App({ onRegisterNativeAsk }: AppProps) {
         <InstantWorkspace
           queue={queue}
           targetCard={targetCard}
-          presetId={prefs.presetId}
-          promptText={prefs.promptText}
-          showPromptEditor={showPromptEditor}
+          prefs={prefs}
           renderedImage={renderedImage}
           rendering={rendering}
           markdownFallback={markdownFallback}
-          autoExcerpt={prefs.autoExcerpt}
-          includeCollapsedComments={prefs.includeCollapsedComments}
-          afterCopyAction={prefs.afterCopyAction}
-          shortcutName={prefs.shortcutName}
           pickerOpen={pickerOpen}
           studyCards={studyCards}
           replyDraft={replyDraft}
-          autoWriteOnPaste={prefs.autoWriteOnPaste}
           busy={busy}
           notice={notice}
-          onToggleAutoExcerpt={() =>
-            updatePrefs({ autoExcerpt: !prefsRef.current.autoExcerpt })
-          }
-          onChangeIncludeCollapsedComments={(include) =>
-            updatePrefs({ includeCollapsedComments: include })
-          }
-          onChangeAfterCopyAction={handleChangeAfterCopyAction}
-          onChangeShortcutName={handleChangeShortcutName}
+          onUpdatePrefs={updatePrefs}
+          onNotify={showNotice}
           onTestAfterCopyJump={() => void triggerAfterCopyJump()}
           onOpenDiagnostics={() => {
             setShowDiag(true);
@@ -484,9 +455,6 @@ export function App({ onRegisterNativeAsk }: AppProps) {
           onCaptureCurrent={() => void handleQueueCurrent()}
           onCopyLongImage={() => void handleOneTapCopyImage()}
           onCopyMarkdown={() => void handleOneTapCopyMarkdown()}
-          onSelectPreset={handleSelectPreset}
-          onTogglePromptEditor={() => setShowPromptEditor((v) => !v)}
-          onChangePrompt={handleChangePrompt}
           onTogglePicker={() => void handleTogglePicker()}
           onAddStudyCard={(id) => void handleAddStudyCard(id)}
           onSelectTarget={setTargetCard}
@@ -494,9 +462,6 @@ export function App({ onRegisterNativeAsk }: AppProps) {
           onClearQueue={handleClearQueue}
           onCloseMarkdownFallback={() => setMarkdownFallback("")}
           onSyncFocusTarget={() => void handleSyncFocusTarget()}
-          onToggleAutoWrite={() =>
-            updatePrefs({ autoWriteOnPaste: !prefsRef.current.autoWriteOnPaste })
-          }
           onPasteReplyText={(txt) => void writeCleanedReply(txt)}
           onChangeDraft={setReplyDraft}
           onReadClipboardAndWrite={() => void handleOneTapReply()}

@@ -100,20 +100,30 @@ function getSelectionAction(ctx) {
       }
     }
 
+    var isLive = false;
     if (nc && nc.mindmapView && nc.mindmapView.selViewLst) {
       var list = nc.mindmapView.selViewLst;
       for (var i = 0; i < list.length; i++) if (list[i] && list[i].note) pushNote(list[i].note);
     }
     if (nc && nc.focusNote) pushNote(nc.focusNote);
     if (nc && nc.visibleFocusNote) pushNote(nc.visibleFocusNote);
-    if (ids.length === 0 && ctx && ctx.lastTappedNoteId) {
+    if (ids.length > 0) {
+      isLive = true;
+    } else if (ctx && ctx.lastTappedNoteId) {
       ids.push(ctx.lastTappedNoteId);
       focusedId = ctx.lastTappedNoteId;
       focusedTitle = ctx.lastTappedNoteTitle || "";
     }
-    return { ok: true, topicid: topicid, noteIds: ids, focusedNoteId: focusedId || null, focusedTitle: focusedTitle };
+    return {
+      ok: true,
+      topicid: topicid,
+      noteIds: ids,
+      focusedNoteId: focusedId || null,
+      focusedTitle: focusedTitle,
+      isLive: isLive,
+    };
   } catch (err) {
-    return { ok: false, topicid: "", noteIds: [], focusedNoteId: null, focusedTitle: "", error: toNativeErr(err) };
+    return { ok: false, topicid: "", noteIds: [], focusedNoteId: null, focusedTitle: "", isLive: false, error: toNativeErr(err) };
   }
 }
 
@@ -132,6 +142,40 @@ function appendCommentAction(payload, fallbackTopicId) {
     });
     Application.sharedInstance().refreshAfterDBChanged(topicid);
     return { ok: true, noteid: noteid, topicid: topicid, method: "native-undo-grouped" };
+  } catch (err) {
+    return { ok: false, error: toNativeErr(err) };
+  }
+}
+
+function createChildNoteAction(payload, fallbackTopicId) {
+  try {
+    var parentId = payload && typeof payload.parentNoteId === "string" ? payload.parentNoteId : "";
+    var title = payload && typeof payload.title === "string" ? payload.title.trim() : "";
+    var text = payload && typeof payload.text === "string" ? payload.text : "";
+    var format = payload && payload.format === "text" ? "text" : "markdown";
+    if (!parentId || !text.trim()) return { ok: false, error: "缺少父卡片或内容" };
+    var db = Database.sharedInstance();
+    var parent = db.getNoteById(parentId);
+    if (!parent) return { ok: false, error: "未找到父卡片：" + parentId };
+    var topicid = (payload && payload.topicid) || parent.notebookId || fallbackTopicId || "";
+    if (!topicid) return { ok: false, error: "缺少学习集 ID" };
+    var createdId = "";
+    var failReason = "";
+    UndoManager.sharedInstance().undoGrouping("CardToGemini 新建子卡片", topicid, function () {
+      var child = db.createNoteWithTitleTopicid(title, topicid);
+      if (!child) {
+        failReason = "创建子卡片失败";
+        return;
+      }
+      if (typeof parent.colorIndex === "number") child.colorIndex = parent.colorIndex;
+      if (typeof parent.addChild === "function") parent.addChild(child);
+      if (format === "markdown" && typeof child.appendMarkdownComment === "function") child.appendMarkdownComment(text);
+      else child.appendTextComment(text);
+      if (child.noteId) createdId = String(child.noteId);
+    });
+    if (failReason) return { ok: false, error: failReason };
+    Application.sharedInstance().refreshAfterDBChanged(topicid);
+    return { ok: true, noteid: createdId, parentNoteId: parentId, topicid: topicid, method: "native-child-note" };
   } catch (err) {
     return { ok: false, error: toNativeErr(err) };
   }

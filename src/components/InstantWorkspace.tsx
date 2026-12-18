@@ -1,45 +1,35 @@
-import { GEMINI_WEB_URL, PROMPT_PRESETS } from "../presets";
+import { GEMINI_WEB_URL } from "../presets";
 import type {
-  AfterCopyAction,
   CardItem,
   RenderedLongImage,
   StatusNotice,
   StudyCardSummary,
+  UserPrefs,
 } from "../types";
+import { PromptManager } from "./PromptManager";
 import { QuickReplyBar } from "./QuickReplyBar";
+import { ReplySettingsSection } from "./ReplySettingsSection";
 
 interface InstantWorkspaceProps {
   queue: CardItem[];
   targetCard: CardItem | null;
-  presetId: string;
-  promptText: string;
-  showPromptEditor: boolean;
+  prefs: UserPrefs;
   renderedImage: RenderedLongImage | null;
   rendering: boolean;
   markdownFallback: string;
-  autoExcerpt: boolean;
-  includeCollapsedComments: boolean;
-  afterCopyAction: AfterCopyAction;
-  shortcutName: string;
   pickerOpen: boolean;
   studyCards: StudyCardSummary[];
   replyDraft: string;
-  autoWriteOnPaste: boolean;
   busy: boolean;
   notice: StatusNotice | null;
-  onToggleAutoExcerpt: () => void;
-  onChangeIncludeCollapsedComments: (include: boolean) => void;
-  onChangeAfterCopyAction: (action: AfterCopyAction) => void;
-  onChangeShortcutName: (name: string) => void;
+  onUpdatePrefs: (patch: Partial<UserPrefs>) => void;
+  onNotify: (kind: "info" | "success" | "warning", text: string) => void;
   onTestAfterCopyJump: () => void;
   onOpenDiagnostics: () => void;
   onCollapseMini: () => void;
   onCaptureCurrent: () => void;
   onCopyLongImage: () => void;
   onCopyMarkdown: () => void;
-  onSelectPreset: (id: string) => void;
-  onTogglePromptEditor: () => void;
-  onChangePrompt: (val: string) => void;
   onTogglePicker: () => void;
   onAddStudyCard: (noteid: string) => void;
   onSelectTarget: (card: CardItem) => void;
@@ -47,7 +37,6 @@ interface InstantWorkspaceProps {
   onClearQueue: () => void;
   onCloseMarkdownFallback: () => void;
   onSyncFocusTarget: () => void;
-  onToggleAutoWrite: () => void;
   onPasteReplyText: (text: string) => void;
   onChangeDraft: (text: string) => void;
   onReadClipboardAndWrite: () => void;
@@ -57,35 +46,23 @@ interface InstantWorkspaceProps {
 export function InstantWorkspace({
   queue,
   targetCard,
-  presetId,
-  promptText,
-  showPromptEditor,
+  prefs,
   renderedImage,
   rendering,
   markdownFallback,
-  autoExcerpt,
-  includeCollapsedComments,
-  afterCopyAction,
-  shortcutName,
   pickerOpen,
   studyCards,
   replyDraft,
-  autoWriteOnPaste,
   busy,
   notice,
-  onToggleAutoExcerpt,
-  onChangeIncludeCollapsedComments,
-  onChangeAfterCopyAction,
-  onChangeShortcutName,
+  onUpdatePrefs,
+  onNotify,
   onTestAfterCopyJump,
   onOpenDiagnostics,
   onCollapseMini,
   onCaptureCurrent,
   onCopyLongImage,
   onCopyMarkdown,
-  onSelectPreset,
-  onTogglePromptEditor,
-  onChangePrompt,
   onTogglePicker,
   onAddStudyCard,
   onSelectTarget,
@@ -93,7 +70,6 @@ export function InstantWorkspace({
   onClearQueue,
   onCloseMarkdownFallback,
   onSyncFocusTarget,
-  onToggleAutoWrite,
   onPasteReplyText,
   onChangeDraft,
   onReadClipboardAndWrite,
@@ -106,16 +82,16 @@ export function InstantWorkspace({
       <header className="ws-header">
         <div className="ws-title-group">
           <h1 className="ws-title">CardToGemini</h1>
-          <span className="ws-count">v0.6.4</span>
+          <span className="ws-count">v0.6.5</span>
         </div>
         <div className="inline-actions">
           <button
             type="button"
-            className={autoExcerpt ? "chip chip-xs chip-active" : "chip chip-xs"}
-            onClick={onToggleAutoExcerpt}
+            className={prefs.autoExcerpt ? "chip chip-xs chip-active" : "chip chip-xs"}
+            onClick={() => onUpdatePrefs({ autoExcerpt: !prefs.autoExcerpt })}
             title="开启后，文档新摘录会自动拼入队列"
           >
-            {autoExcerpt ? "连摘中" : "连摘"}
+            {prefs.autoExcerpt ? "连摘中" : "连摘"}
           </button>
           <button
             type="button"
@@ -164,116 +140,17 @@ export function InstantWorkspace({
         </a>
       </div>
 
-      <section className="jump-bar" aria-label="复制后自动跳转设置">
-        <div className="jump-row">
-          <span className="meta-text">复制后：</span>
-          <button
-            type="button"
-            className={
-              afterCopyAction === "gemini-web"
-                ? "chip chip-xs chip-active"
-                : "chip chip-xs"
-            }
-            onClick={() => onChangeAfterCopyAction("gemini-web")}
-          >
-            直开网页
-          </button>
-          <button
-            type="button"
-            className={
-              afterCopyAction === "shortcut"
-                ? "chip chip-xs chip-active"
-                : "chip chip-xs"
-            }
-            onClick={() => onChangeAfterCopyAction("shortcut")}
-          >
-            快捷指令
-          </button>
-          <button
-            type="button"
-            className={
-              afterCopyAction === "none" ? "chip chip-xs chip-active" : "chip chip-xs"
-            }
-            onClick={() => onChangeAfterCopyAction("none")}
-          >
-            仅复制
-          </button>
-        </div>
+      <ReplySettingsSection
+        prefs={prefs}
+        onUpdatePrefs={onUpdatePrefs}
+        onTestAfterCopyJump={onTestAfterCopyJump}
+      />
 
-        <div className="jump-row">
-          <span className="meta-text">折叠评论：</span>
-          <button
-            type="button"
-            className={
-              !includeCollapsedComments ? "chip chip-xs chip-active" : "chip chip-xs"
-            }
-            onClick={() => onChangeIncludeCollapsedComments(false)}
-          >
-            跳过折叠
-          </button>
-          <button
-            type="button"
-            className={
-              includeCollapsedComments ? "chip chip-xs chip-active" : "chip chip-xs"
-            }
-            onClick={() => onChangeIncludeCollapsedComments(true)}
-          >
-            包含全部
-          </button>
-        </div>
-
-        {afterCopyAction === "shortcut" ? (
-          <div className="shortcut-row">
-            <input
-              type="text"
-              className="shortcut-input"
-              value={shortcutName}
-              onChange={(e) => onChangeShortcutName(e.target.value)}
-              placeholder="输入 iPad 快捷指令名称（如：打开Gemini）"
-            />
-            <button
-              type="button"
-              className="btn btn-xs btn-secondary"
-              onClick={onTestAfterCopyJump}
-            >
-              测试运行
-            </button>
-          </div>
-        ) : null}
-      </section>
-
-      <div className="preset-strip" aria-label="快捷提问指令">
-        {PROMPT_PRESETS.map((preset) => (
-          <button
-            key={preset.id}
-            type="button"
-            className={
-              preset.id === presetId ? "chip chip-xs chip-active" : "chip chip-xs"
-            }
-            onClick={() => onSelectPreset(preset.id)}
-          >
-            {preset.label}
-          </button>
-        ))}
-        <button
-          type="button"
-          className={showPromptEditor ? "chip chip-xs chip-active" : "chip chip-xs"}
-          onClick={onTogglePromptEditor}
-          aria-label="自定义指令"
-        >
-          ✎
-        </button>
-      </div>
-
-      {showPromptEditor ? (
-        <textarea
-          className="text-input"
-          rows={2}
-          value={promptText}
-          onChange={(e) => onChangePrompt(e.target.value)}
-          placeholder="自定义附在长图/Markdown 顶部的提问指令..."
-        />
-      ) : null}
+      <PromptManager
+        prefs={prefs}
+        onUpdatePrefs={onUpdatePrefs}
+        onNotify={onNotify}
+      />
 
       {notice ? (
         <p className={`notice notice-${notice.kind}`} role="status">
@@ -405,10 +282,19 @@ export function InstantWorkspace({
       <QuickReplyBar
         targetCard={targetCard}
         draft={replyDraft}
-        autoWriteOnPaste={autoWriteOnPaste}
+        autoWriteOnPaste={prefs.autoWriteOnPaste}
+        replyMode={prefs.replyMode}
+        replyTargetMode={prefs.replyTargetMode}
         busy={busy}
         onSyncFocusTarget={onSyncFocusTarget}
-        onToggleAutoWrite={onToggleAutoWrite}
+        onToggleAutoWrite={() =>
+          onUpdatePrefs({ autoWriteOnPaste: !prefs.autoWriteOnPaste })
+        }
+        onToggleReplyMode={() =>
+          onUpdatePrefs({
+            replyMode: prefs.replyMode === "child-card" ? "comment" : "child-card",
+          })
+        }
         onPasteReplyText={onPasteReplyText}
         onChangeDraft={onChangeDraft}
         onReadClipboardAndWrite={onReadClipboardAndWrite}

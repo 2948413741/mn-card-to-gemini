@@ -1,14 +1,17 @@
 import { useCallback } from "react";
+import type { RefObject } from "react";
 
 import type { NativeBridgeClient } from "./bridge";
-import { cleanGeminiMarkdown } from "./markdown";
+import { cleanGeminiMarkdown, resolveChildCardTitle } from "./markdown";
 import {
   appendCardComment,
+  createChildCard,
   fetchCardsByIds,
   getActiveSelection,
   listStudySetCards,
   probeRestCapabilities,
 } from "./mnApi";
+import { findPromptById } from "./settings";
 import type {
   CardItem,
   NativeCapabilityReport,
@@ -16,6 +19,7 @@ import type {
   RestCapabilityReport,
   StatusNotice,
   StudyCardSummary,
+  UserPrefs,
 } from "./types";
 
 function getErrorText(error: unknown): string {
@@ -25,6 +29,7 @@ function getErrorText(error: unknown): string {
 interface UseReplyFlowParams {
   bridge: NativeBridgeClient;
   targetCard: CardItem | null;
+  prefsRef: RefObject<UserPrefs>;
   pickerOpen: boolean;
   setBusy: (val: boolean) => void;
   setTargetCard: (card: CardItem | null) => void;
@@ -41,6 +46,7 @@ interface UseReplyFlowParams {
 export function useReplyFlow({
   bridge,
   targetCard,
+  prefsRef,
   pickerOpen,
   setBusy,
   setTargetCard,
@@ -55,7 +61,8 @@ export function useReplyFlow({
 }: UseReplyFlowParams) {
   const writeCleanedReply = useCallback(
     async (rawText: string) => {
-      const cleaned = cleanGeminiMarkdown(rawText).cleaned;
+      const cur = prefsRef.current;
+      const cleaned = cleanGeminiMarkdown(rawText, cur.tableRenderMode).cleaned;
       if (!cleaned) {
         showNotice("warning", "剪贴板文本为空，请先复制 Gemini 回答");
         void bridge.showHud("剪贴板为空，请先复制回答", 1.3);
@@ -63,21 +70,76 @@ export function useReplyFlow({
       }
       setBusy(true);
       try {
-        let destination = targetCard;
-        const sel = await getActiveSelection(bridge);
-        const liveFocusId = sel.focusedNoteId ?? sel.noteIds[0];
-        if (liveFocusId && liveFocusId !== destination?.noteid) {
-          const fetched = await fetchCardsByIds([liveFocusId]);
-          if (fetched[0]) {
-            destination = fetched[0];
-            setTargetCard(fetched[0]);
+        let destination: CardItem | null = null;
+        if (cur.replyTargetMode === "selected") {
+          const sel = await getActiveSelection(bridge, { strictLive: true });
+          const liveId = sel.isLive ? (sel.focusedNoteId ?? sel.noteIds[0]) : null;
+          if (!liveId) {
+            setReplyDraft(cleaned);
+            setShowDiag(false);
+            switchMode("workspace");
+            showNotice("warning", "当前未选中任何卡片，请先在脑图或文档中选中目标卡片");
+            void bridge.showHud("请先选中要回贴的卡片", 1.4);
+            return;
+          }
+          const fetched = await fetchCardsByIds([liveId]);
+          destination = fetched[0] ?? null;
+          if (!destination) {
+            setReplyDraft(cleaned);
+            showNotice("error", "未能读取当前选中的卡片，请重试");
+            return;
+          }
+        } else {
+          destination = targetCard;
+          if (!destination) {
+            const sel = await getActiveSelection(bridge);
+            const fallbackId = sel.focusedNoteId ?? sel.noteIds[0];
+            if (fallbackId) {
+              const fetched = await fetchCardsByIds([fallbackId]);
+              if (fetched[0]) {
+                destination = fetched[0];
+                setTargetCard(fetched[0]);
+              }
+            }
+          }
+          if (!destination) {
+            setReplyDraft(cleaned);
+            setShowDiag(false);
+            switchMode("workspace");
+            showNotice("warning", "请先点「问 Gemini」或同步一张目标卡片");
+            return;
           }
         }
-        if (!destination) {
-          setReplyDraft(cleaned);
-          setShowDiag(false);
-          switchMode("workspace");
-          showNotice("warning", "请先点一下要回贴的目标卡片");
+
+        const parentName = (destination.title || destination.preview || "卡片").slice(0, 14);
+
+        if (cur.replyMode === "child-card") {
+          const activePrompt = findPromptById(cur, cur.presetId);
+          const childTitle = resolveChildCardTitle({
+            mode: cur.childTitleMode,
+            customTitle: cur.childCustomTitle,
+            presetLabel: activePrompt?.label ?? "",
+            cleanedMarkdown: cleaned,
+          });
+          const outcome = await createChildCard({
+            parentNoteId: destination.noteid,
+            title: childTitle,
+            text: cleaned,
+            format: "markdown",
+            topicid: destination.topicid,
+            bridge,
+          });
+          if (outcome.ok) {
+            setReplyDraft("");
+            const shortChild = childTitle.slice(0, 12);
+            showNotice("success", `已在「${parentName}」下新建子卡「${shortChild}」（可撤销）`);
+            void bridge.showHud(`✅ 已建子卡「${shortChild}」`, 1.5);
+          } else {
+            setReplyDraft(cleaned);
+            setShowDiag(false);
+            switchMode("workspace");
+            showNotice("error", `新建子卡失败：${outcome.error ?? "未知错误"}`);
+          }
           return;
         }
 
@@ -90,10 +152,9 @@ export function useReplyFlow({
           bridge,
         });
         if (outcome.ok) {
-          const name = (destination.title || destination.preview || "卡片").slice(0, 14);
           setReplyDraft("");
-          showNotice("success", `已回贴到「${name}」（支持一键撤销）`);
-          void bridge.showHud(`✅ 已回贴到「${name}」`, 1.5);
+          showNotice("success", `已回贴到「${parentName}」（支持一键撤销）`);
+          void bridge.showHud(`✅ 已回贴到「${parentName}」`, 1.5);
         } else {
           setReplyDraft(cleaned);
           setShowDiag(false);
@@ -107,7 +168,17 @@ export function useReplyFlow({
         setBusy(false);
       }
     },
-    [bridge, setBusy, setReplyDraft, setShowDiag, setTargetCard, showNotice, switchMode, targetCard],
+    [
+      bridge,
+      prefsRef,
+      setBusy,
+      setReplyDraft,
+      setShowDiag,
+      setTargetCard,
+      showNotice,
+      switchMode,
+      targetCard,
+    ],
   );
 
   const handleOneTapReply = useCallback(async () => {

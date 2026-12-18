@@ -25,6 +25,13 @@ export interface NativeBridgeClient {
     format: WriteFormat;
     topicid?: string;
   }): Promise<NativeCommentResult>;
+  createChildNoteNative(params: {
+    parentNoteId: string;
+    title: string;
+    text: string;
+    format: WriteFormat;
+    topicid?: string;
+  }): Promise<NativeCommentResult>;
   openExternalUrl(url: string): Promise<OpenUrlResult>;
   loadPrefs(): Promise<NativePrefsResult>;
   savePrefs(prefs: UserPrefs): Promise<{ ok: boolean }>;
@@ -52,6 +59,9 @@ export function createBridge(): NativeBridgeClient {
     },
     appendCommentNative(params) {
       return mn.call<NativeCommentResult>("appendCommentNative", params);
+    },
+    createChildNoteNative(params) {
+      return mn.call<NativeCommentResult>("createChildNoteNative", params);
     },
     openExternalUrl(url) {
       return mn.call<OpenUrlResult>("openExternalUrl", { url });

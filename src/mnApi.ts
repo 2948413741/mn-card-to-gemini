@@ -33,11 +33,14 @@ export interface ActiveSelectionResult {
   topicid: string | null;
   noteIds: string[];
   focusedNoteId: string | null;
+  isLive: boolean;
 }
 
 export async function getActiveSelection(
   bridge?: NativeBridgeClient,
+  options?: { strictLive?: boolean },
 ): Promise<ActiveSelectionResult> {
+  const strictLive = Boolean(options?.strictLive);
   const ids: string[] = [];
   const seen = new Set<string>();
   const add = (val: unknown) => {
@@ -50,16 +53,21 @@ export async function getActiveSelection(
 
   let topicid: string | null = null;
   let focusedNoteId: string | null = null;
+  let isLive = false;
 
   if (bridge && __MN_NATIVE_BRIDGE__) {
     try {
       const nativeSel = await bridge.getNativeSelection();
       if (nativeSel.ok) {
         if (nativeSel.topicid) topicid = nativeSel.topicid;
-        nativeSel.noteIds.forEach(add);
-        if (nativeSel.focusedNoteId) {
-          focusedNoteId = nativeSel.focusedNoteId;
-          add(nativeSel.focusedNoteId);
+        const acceptNative = !strictLive || nativeSel.isLive !== false;
+        if (acceptNative && nativeSel.noteIds.length > 0) {
+          isLive = nativeSel.isLive !== false;
+          nativeSel.noteIds.forEach(add);
+          if (nativeSel.focusedNoteId) {
+            focusedNoteId = nativeSel.focusedNoteId;
+            add(nativeSel.focusedNoteId);
+          }
         }
       }
     } catch {
@@ -83,19 +91,23 @@ export async function getActiveSelection(
     const state = ui.error ? undefined : ui.state;
     if (Array.isArray(state?.mapsellst)) state.mapsellst.forEach(add);
     if (!ctx.error && Array.isArray(ctx.selectedNotes)) ctx.selectedNotes.forEach(add);
-    const restFocus =
-      extractNoteId(state?.focusnoteid) ??
-      (!ctx.error ? extractNoteId(ctx.focusedNote) : null);
-    if (restFocus) {
-      add(restFocus);
-      focusedNoteId = focusedNoteId ?? restFocus;
+    if (!strictLive || ids.length === 0) {
+      const restFocus =
+        extractNoteId(state?.focusnoteid) ??
+        (!ctx.error ? extractNoteId(ctx.focusedNote) : null);
+      if (restFocus) {
+        add(restFocus);
+        focusedNoteId = focusedNoteId ?? restFocus;
+      }
     }
+    if (ids.length > 0) isLive = true;
   }
 
   return {
     topicid,
     noteIds: ids,
     focusedNoteId: focusedNoteId ?? ids[0] ?? null,
+    isLive,
   };
 }
 
@@ -206,6 +218,54 @@ export async function appendCardComment(params: {
     via: "rest",
     error: `${res.error.code}：${res.error.message}`,
   };
+}
+
+export interface CreateChildCardOutcome {
+  ok: boolean;
+  childNoteId?: string;
+  error?: string;
+}
+
+export async function createChildCard(params: {
+  parentNoteId: string;
+  title: string;
+  text: string;
+  format: WriteFormat;
+  topicid?: string;
+  bridge?: NativeBridgeClient;
+}): Promise<CreateChildCardOutcome> {
+  if (!params.bridge || !__MN_NATIVE_BRIDGE__) {
+    return { ok: false, error: "当前环境不支持原生新建子卡片" };
+  }
+  try {
+    const payload: {
+      parentNoteId: string;
+      title: string;
+      text: string;
+      format: WriteFormat;
+      topicid?: string;
+    } = {
+      parentNoteId: params.parentNoteId,
+      title: params.title,
+      text: params.text,
+      format: params.format,
+    };
+    if (params.topicid !== undefined) {
+      payload.topicid = params.topicid;
+    }
+    const res = await params.bridge.createChildNoteNative(payload);
+    if (res.ok) {
+      return res.noteid !== undefined
+        ? { ok: true, childNoteId: res.noteid }
+        : { ok: true };
+    }
+    return { ok: false, error: res.error ?? "新建子卡片失败" };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : String(err),
+    };
+  }
 }
 
 export async function probeRestCapabilities(): Promise<RestCapabilityReport> {

@@ -455,6 +455,22 @@ body {
   border-color: var(--border);
 }
 
+.btn-danger {
+  background: var(--err-bg);
+  color: var(--err-text);
+  border-color: transparent;
+}
+
+.prompt-editor-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
 .btn-xs {
   min-height: 32px;
   padding: 0 8px;

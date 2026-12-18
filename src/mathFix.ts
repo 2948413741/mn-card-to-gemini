@@ -5,7 +5,7 @@
  */
 
 const PROTECTED_RE = /\$\$[\s\S]+?\$\$|\$[^$\n]+?\$|`[^`\n]+`/g;
-const OPERATOR_RE = /^[=+\-*/<>|'!,.:;()[\]×·÷±≤≥≠≈→⇒⇔∞°′∝∈∑∫√]/u;
+const OPERATOR_RE = /^[=+\-*/<>'!,.:;()[\]×·÷±≤≥≠≈→⇒⇔∞°′∝∈∑∫√]/u;
 const ESCAPED_RE = /^\\[{}_%#&,;! *|]/;
 const COMMAND_RE = /^\\[A-Za-z]+/;
 const NUMBER_RE = /^[0-9]+(?:\.[0-9]+)?/;

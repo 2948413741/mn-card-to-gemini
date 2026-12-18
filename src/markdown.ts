@@ -1,5 +1,6 @@
 import { fixGeminiMath } from "./mathFix";
-import type { CardItem } from "./types";
+import { formatTablesInMarkdown } from "./tableFix";
+import type { CardItem, ChildTitleMode, TableRenderMode } from "./types";
 
 export function formatCardsAsMarkdown(
   cards: CardItem[],
@@ -56,7 +57,10 @@ export interface CleanedMarkdownStats {
   hasMath: boolean;
 }
 
-export function cleanGeminiMarkdown(raw: string): CleanedMarkdownStats {
+export function cleanGeminiMarkdown(
+  raw: string,
+  tableMode: TableRenderMode = "html",
+): CleanedMarkdownStats {
   const normalized = raw
     .replace(/\r\n/g, "\n")
     .replace(/\r/g, "\n")
@@ -101,12 +105,15 @@ export function cleanGeminiMarkdown(raw: string): CleanedMarkdownStats {
     filtered.push(cleanedLine);
   }
 
-  const collapsed = fixGeminiMath(
+  const withMath = fixGeminiMath(
     filtered
       .join("\n")
       .replace(/\n{3,}/g, "\n\n")
       .trim(),
   );
+  const collapsed = formatTablesInMarkdown(withMath, tableMode)
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
 
   const finalLines = collapsed ? collapsed.split("\n") : [];
 
@@ -119,4 +126,64 @@ export function cleanGeminiMarkdown(raw: string): CleanedMarkdownStats {
       collapsed,
     ),
   };
+}
+
+function stripInlineMarkdown(line: string): string {
+  return line
+    .replace(/^#{1,6}\s+/, "")
+    .replace(/^(?:[-*+]|\d+\.)\s+/, "")
+    .replace(/^>\s*/, "")
+    .replace(/\*\*(.+?)\*\*/g, "$1")
+    .replace(/__(.+?)__/g, "$1")
+    .replace(/`([^`]+)`/g, "$1")
+    .replace(/<[^>]+>/g, "")
+    .trim();
+}
+
+export function resolveChildCardTitle(params: {
+  mode: ChildTitleMode;
+  customTitle: string;
+  presetLabel: string;
+  cleanedMarkdown: string;
+}): string {
+  const fallbackCustom = params.customTitle.trim() || "Gemini 解析";
+  const presetName =
+    params.presetLabel.trim() && params.presetLabel.trim() !== "无预设"
+      ? params.presetLabel.trim()
+      : "";
+
+  if (params.mode === "custom") {
+    return fallbackCustom;
+  }
+  if (params.mode === "preset") {
+    return presetName || fallbackCustom;
+  }
+
+  const lines = params.cleanedMarkdown.split("\n");
+  let inCode = false;
+  let firstPlain = "";
+
+  for (const rawLine of lines) {
+    const trimmed = rawLine.trim();
+    if (trimmed.startsWith("```")) {
+      inCode = !inCode;
+      continue;
+    }
+    if (inCode || !trimmed) continue;
+    if (trimmed.startsWith("<table") || trimmed.startsWith("|")) continue;
+    if (/^#{1,6}\s+/.test(trimmed)) {
+      const heading = stripInlineMarkdown(trimmed);
+      if (heading) return heading.slice(0, 36);
+    }
+    if (!firstPlain) {
+      const plain = stripInlineMarkdown(trimmed);
+      if (plain) firstPlain = plain;
+    }
+  }
+
+  if (firstPlain) {
+    const firstSentence = firstPlain.split(/[。！？!?\n]/)[0]?.trim() || firstPlain;
+    return firstSentence.slice(0, 32);
+  }
+  return presetName ? `Gemini · ${presetName}` : fallbackCustom;
 }

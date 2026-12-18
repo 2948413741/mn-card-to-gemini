@@ -1,4 +1,4 @@
-/* global NSNotificationCenter, copyTextAction, copyImageAction, readClipboardAction, getSelectionAction, appendCommentAction, openUrlAction, loadPrefsAction, savePrefsAction, probeAction, showHudAction, showQuickAskButton, hideQuickAskButton, destroyQuickAskButton */
+/* global NSNotificationCenter, copyTextAction, copyImageAction, readClipboardAction, getSelectionAction, appendCommentAction, createChildNoteAction, openUrlAction, loadPrefsAction, savePrefsAction, probeAction, showHudAction, showQuickAskButton, hideQuickAskButton, destroyQuickAskButton */
 
 function teardownPanelInstance(ctx) {
   if (!ctx || !ctx.panel) return;
@@ -34,6 +34,7 @@ function openPanelInstance(ctx, silent) {
       if (name === "readClipboard") return readClipboardAction();
       if (name === "getNativeSelection") return getSelectionAction(ctx);
       if (name === "appendCommentNative") return appendCommentAction(payload, ctx.currentTopicId);
+      if (name === "createChildNoteNative") return createChildNoteAction(payload, ctx.currentTopicId);
       if (name === "openExternalUrl") return openUrlAction(payload);
       if (name === "loadPrefs") return loadPrefsAction(ctx);
       if (name === "savePrefs") return savePrefsAction(ctx, payload);
